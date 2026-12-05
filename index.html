@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ibrahim's Accountability Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet game "system" coach: short, firm, plain
+   IDEA: a self-improvement status screen: rank, XP, skills, today's quest timeline
+   PICTURE: the live "now" quest card with countdown, then rank emblem and skill bars
+   COLOUR and TYPE: near-black #0d0d0d, electric blue accent, gold for rank and coach marks; Oxanium + Inter
+   LAYOUT: one phone-width column; now card, timeline, status, quests, settings */
+:root{color-scheme:dark;--bg:#0d0d0d;--card:#16171b;--card2:#1d1f25;--ink:#f2f4f8;--mute:#8d93a3;--line:#2a2d35;--blue:#3da5ff;--gold:#ffc542;--red:#ff6b6b;--green:#3ddc84}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oxanium,Inter,sans-serif;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:0 14px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.app{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.cap{font-size:13px;color:var(--mute)}
+.primary{background:var(--blue);border-color:var(--blue);color:#0d0d0d;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 14px}
+.head h1{font-size:22px;font-weight:800}
+.sync{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
+.now{border-color:var(--blue);background:linear-gradient(180deg,#132033,#16171b 70%)}
+.now.idle{border-color:var(--line);background:var(--card)}
+.now .t{font:700 14px Oxanium;color:var(--blue)}
+.now h2{font-size:24px;line-height:1.1;margin:4px 0}
+.now p{margin:0 0 12px;color:#c9cfdb;font-size:15px}
+.cd{font:800 34px/1 Oxanium;color:var(--gold);margin:8px 0 12px}
+.nowrow{display:flex;flex-wrap:wrap;gap:8px}
+.coach{border-color:#4a3c12;background:#1b1810}
+.coach h3{font-size:15px;color:var(--gold);margin-bottom:4px}
+.coach p{margin:0;font-size:15px}
+</style>
+<header class="head">
+  <h1>ARISE · Ibrahim</h1>
+  <span class="sync"><span class="dot" id="dot"></span><span id="syncTxt">Saved on this device</span></span>
+</header>
+<section class="card now idle" id="now" aria-live="polite"><div class="cap">Loading today…</div></section>
+<section class="card coach" id="coach" hidden><h3>Coach note</h3><p id="coachTxt"></p><div class="cap" id="coachDate" style="margin-top:6px"></div></section>
+
+<style>
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.tl li:last-child{border-bottom:0}
+.tl .tm{font:600 14px Oxanium;color:var(--mute);white-space:nowrap}
+.tl .ti{font-size:15px}.tl .ti small{display:block;color:var(--mute);font-size:12px}
+.tl li.on .tm{color:var(--blue)}.tl li.on .ti{font-weight:600}
+.tl li.done .ti{color:var(--mute);text-decoration:line-through}
+.tl li.miss .tm{color:var(--red)}
+.ck{width:40px;height:40px;min-height:40px;padding:0;border-radius:12px;font:700 18px Oxanium}
+.ck.y{background:var(--blue);border-color:var(--blue);color:#0d0d0d}
+.dayp{height:8px;border-radius:5px;background:var(--card2);overflow:hidden;margin:8px 0 4px}.dayp b{display:block;height:100%;background:var(--blue);transition:width .4s}
+</style>
+<section class="card">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:18px">Today's routine</h2><span class="cap" id="dayTxt"></span></div>
+  <div class="dayp"><b id="dayBar" style="width:0"></b></div>
+  <ul class="tl" id="tl"></ul>
+</section>
+
+<style>
+.status{display:grid;grid-template-columns:130px minmax(0,1fr);gap:16px;align-items:center}
+.emb{position:relative;width:130px;height:130px}
+.emb svg{width:100%;height:100%}
+.emb b{position:absolute;inset:0;display:grid;place-items:center;font:800 50px/1 Oxanium;color:var(--gold)}
+.emb small{position:absolute;bottom:20px;left:0;right:0;text-align:center;font-size:11px;color:var(--mute)}
+.xp{font:700 26px/1 Oxanium}.xp span{font:500 14px Inter;color:var(--mute)}
+.sk{margin-top:10px;display:grid;gap:7px}
+.sk div{display:grid;grid-template-columns:80px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:13px}
+.sk i{height:7px;border-radius:4px;background:var(--card2);overflow:hidden}
+.sk i b{display:block;height:100%;background:var(--blue);border-radius:4px;transition:width .4s}
+.sk em{font-style:normal;color:var(--mute);text-align:right}
+.streak{display:flex;gap:18px;margin-top:12px}.streak b{font:800 22px Oxanium;color:var(--gold)}
+.heat{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:3px;margin-top:10px}
+.heat i{aspect-ratio:1;border-radius:2px;background:var(--card2)}.heat i.h{background:#1f4f7d}.heat i.y{background:var(--blue)}
+@media(max-width:420px){.status{grid-template-columns:1fr;justify-items:center}.status>div:last-child{width:100%}}
+</style>
+<section class="card">
+  <div class="status">
+    <div class="emb"><svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="60" fill="none" stroke="#2a2d35" stroke-width="9"/><circle id="ring" cx="70" cy="70" r="60" fill="none" stroke="#3da5ff" stroke-width="9" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="377" transform="rotate(-90 70 70)" style="transition:stroke-dashoffset .6s"/></svg><b id="rank">E</b><small>RANK</small></div>
+    <div><div class="xp" id="xp">0 <span>XP</span></div><div class="cap" id="nextRank"></div><div class="sk" id="skills"></div></div>
+  </div>
+  <div class="streak"><span><b id="streak">0</b> <span class="cap">day streak</span></span><span><b id="best">0</b> <span class="cap">best</span></span><span><b id="verN">0</b> <span class="cap">coach-verified</span></span></div>
+  <div class="heat" id="heat" aria-label="Last 30 days"></div>
+  <div class="cap" style="margin-top:6px">Last 30 days: bright = Python hour done, dim = some routine done. Sundays are rest days.</div>
+</section>
+
+<style>
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px}
+.tabs button{flex:none;min-height:38px;border-radius:20px;font-size:14px;color:var(--mute)}
+.tabs button.on{background:var(--blue);border-color:var(--blue);color:#0d0d0d;font-weight:600}
+.ql{list-style:none;margin:0;padding:0}
+.ql li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.ql li:last-child{border-bottom:0}
+.ql input{width:22px;height:22px;margin-top:2px;accent-color:var(--blue);flex:none}
+.ql label{flex:1;cursor:pointer;font-size:15px}
+.ql li.done label{color:var(--mute);text-decoration:line-through}
+.vf{font:700 11px Oxanium;color:#0d0d0d;background:var(--gold);border-radius:6px;padding:2px 6px;white-space:nowrap}
+.ql button{min-height:32px;padding:0 8px;font-size:13px;color:var(--mute);background:transparent;border-color:transparent}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}
+.add input,textarea{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:0 12px;width:100%}
+</style>
+<section class="card">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><h2 style="font-size:18px">Quests</h2><span class="cap" id="prog"></span></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <ul class="ql" id="list"></ul>
+  <form class="add" id="addForm"><input id="addText" placeholder="New quest in this tab" aria-label="New quest"><button class="primary" type="submit">Add</button></form>
+  <div class="cap" style="margin-top:8px">Gold VERIFIED = Claude checked your work and signed it off (+10 bonus XP).</div>
+</section>
+
+<style>
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+details summary{cursor:pointer;font-weight:600}
+textarea{min-height:90px;padding:10px;margin-top:10px;font:12px ui-monospace,monospace}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#0d0d0d;padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9}
+.toast button{min-height:32px;background:var(--blue);color:#0d0d0d;border:0;font-weight:700}
+</style>
+<section class="card">
+  <h2 style="font-size:18px">Alarms and reminders</h2>
+  <div class="cap" style="margin-top:6px">While this page is open it can beep during a block you haven't ticked.</div>
+  <div class="row"><button id="soundBtn" type="button">Turn on alarm sound here</button></div>
+  <div class="cap" id="soundTxt" style="margin-top:6px">While this page is open, it beeps every 5 minutes during a block you haven't ticked.</div>
+  <div class="row" id="pcRow"></div>
+  <div class="cap" id="pcTxt" style="margin-top:6px"></div>
+</section>
+<section class="card">
+  <details>
+    <summary>Backup copy</summary>
+    <div class="cap" style="margin-top:8px">Progress on this site is saved in this browser. Copy this to move it to another device, then paste and load it there.</div>
+    <textarea id="backup" aria-label="Backup text"></textarea>
+    <div class="row"><button id="copyBtn" type="button">Copy</button><button id="loadBtn" type="button">Load pasted backup</button></div>
+    <div class="cap" id="msg" style="margin-top:6px"></div>
+  </details>
+</section>
+</div>
+<div class="toast" id="toast" hidden><span id="toastTxt"></span><button id="undoBtn" type="button">Undo</button></div>
+
+<script>
+{
+const KEY='ibrahim-arise-v3',OLD=['ibrahim-arise-v2','ibrahim-accountability-v1'];
+const SECS=['Next up','Questions','Earning','Career','Parked'];
+const SK=['Python','AI eval','Earning','Research','Discipline'];
+const SKID={python:0,eval:1,earning:2,research:3,discipline:4};
+const RANKS=[['E',0],['D',150],['C',400],['B',800],['A',1400],['S',2200]];
+const DEFAULT_R={days:[1,2,3,4,5,6],blocks:[
+  {id:'py',start:'08:00',end:'09:00',title:'Python hour',detail:'No AI. Write the code yourself.',skill:'python',xp:20,quest:true},
+  {id:'eval',start:'09:00',end:'09:30',title:'AI evaluation drill',detail:'Practise judging and rating AI answers.',skill:'eval',xp:10},
+  {id:'earn',start:'10:00',end:'11:00',title:'Earning block',detail:'Applications, pitching businesses, portfolio samples.',skill:'earning',xp:15},
+  {id:'sql',start:'12:00',end:'12:30',title:'SQL basics',detail:'One small lesson and a few practice queries.',skill:'python',xp:10},
+  {id:'course',start:'14:00',end:'15:00',title:'Course session',detail:'Work through your current course.',skill:'research',xp:15},
+  {id:'port',start:'16:00',end:'16:30',title:'Portfolio and content',detail:'Improve one portfolio piece or post.',skill:'earning',xp:10},
+  {id:'review',start:'20:00',end:'20:15',title:'Daily review',detail:'Tick what you did and plan tomorrow.',skill:'discipline',xp:10}]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const ago=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);return d};
+const isSun=d=>d.getDay()===0;
+const valid=p=>p&&Array.isArray(p.tasks)&&p.days&&typeof p.days==='object';
+const norm=p=>({tasks:p.tasks.map(t=>({...t,sk:t.sk??4})),days:p.days||{},log:p.log||{}});
+let st={tasks:[],days:{},log:{}},R=DEFAULT_R,C={note:'',date:'',verified:[]};
+let tab=0,undo=null,timer=null,ref=null,writing=false,again=false,audio=null;
+try{let raw=localStorage.getItem(KEY);for(const k of OLD)raw=raw||localStorage.getItem(k);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.tasks))st=norm({days:{},...p})}
+  const r=JSON.parse(localStorage.getItem(KEY+'-r')||'null');if(r&&Array.isArray(r.blocks)&&r.blocks.length)R=r;
+  const c=JSON.parse(localStorage.getItem(KEY+'-c')||'null');if(c)C={verified:[],...c}}catch(e){}
+const cache=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+function setSync(t,c){$('syncTxt').textContent=t;$('dot').className='dot '+(c||'')}
+async function push(){if(!ref)return;if(writing){again=true;return}writing=true;
+  try{await ref.set(JSON.parse(JSON.stringify(st)));setSync('Synced','ok')}catch(e){setSync(e&&e.code==='quota_exceeded'?'Storage full':'Sync paused','bad')}
+  writing=false;if(again){again=false;push()}}
+const save=()=>{cache();push()};
+
+const mins=s=>{const [h,m]=String(s).split(':').map(Number);return h*60+(m||0)};
+const fmt=s=>{const m=mins(s),h=Math.floor(m/60),mm=m%60;return (h%12||12)+(mm?':'+String(mm).padStart(2,'0'):'')+(h<12?'am':'pm')};
+const workday=d=>(R.days||[1,2,3,4,5,6]).includes(d.getDay());
+const blocks=()=>(R.blocks||[]).slice().sort((a,b)=>mins(a.start)-mins(b.start));
+const doneB=(k,id)=>!!(st.log[k]&&st.log[k].includes(id));
+function toggleB(id){const k=dk(ago(0));const a=st.log[k]||(st.log[k]=[]);const i=a.indexOf(id);if(i<0)a.push(id);else a.splice(i,1);
+  const py=blocks().find(b=>b.quest);if(py&&py.id===id){if(i<0)st.days[k]=true;else delete st.days[k]}save();render()}
+function streakFrom(i){let n=0;for(let k=0;k<400;k++,i++){const d=ago(i);if(st.days[dk(d)])n++;else if(!isSun(d))break}return n}
+const streak=()=>streakFrom(st.days[dk(ago(0))]||isSun(ago(0))?0:1);
+function best(){const ks=Object.keys(st.days).sort();let b=0,c=0,prev=null;for(const k of ks){const d=new Date(k+'T12:00:00');if(prev){const gap=Math.round((d-prev)/864e5);let ok=true;for(let j=1;j<gap;j++){const m=new Date(prev);m.setDate(m.getDate()+j);if(!isSun(m))ok=false}c=ok?c+1:1}else c=1;b=Math.max(b,c);prev=d}return b}
+function xpCalc(){const s=[0,0,0,0,0];const bl={};for(const b of R.blocks||[])bl[b.id]=b;
+  for(const k in st.log)for(const id of st.log[k]){const b=bl[id];s[b?SKID[b.skill]??4:4]+=b&&b.xp?b.xp:10}
+  for(const t of st.tasks)if(t.done)s[t.sk??4]+=15;
+  for(const id of C.verified||[]){const t=st.tasks.find(x=>x.id===id);if(t)s[t.sk??4]+=10}return s}
+
+function renderNow(){
+  const n=new Date(),nm=n.getHours()*60+n.getMinutes(),k=dk(n),bs=blocks(),el=$('now');
+  if(!bs.length){el.className='card now idle';el.innerHTML='<div class="cap">No routine loaded yet.</div>';return}
+  if(!workday(n)){el.className='card now idle';el.innerHTML='<div class="t">SUNDAY · REST DAY</div><h2>Recharge.</h2><p>Anything you do today is a bonus. Tick it below if you do.</p>';return}
+  const cur=bs.find(b=>nm>=mins(b.start)&&nm<mins(b.end));
+  if(cur){const left=mins(cur.end)-nm,dn=doneB(k,cur.id);el.className='card now'+(dn?' idle':'');
+    el.innerHTML=`<div class="t">NOW · ${esc(fmt(cur.start))}–${esc(fmt(cur.end))}</div><h2>${esc(cur.title)}</h2><p>${esc(cur.detail)}</p><div class="cd">${dn?'Done ✓':left+' min left'}</div><div class="nowrow"><button class="primary" type="button" data-b="${esc(cur.id)}">${dn?'Undo':'Mark done'}</button></div>`;return}
+  const nx=bs.find(b=>mins(b.start)>nm);
+  if(nx){const w=mins(nx.start)-nm;el.className='card now idle';el.innerHTML=`<div class="t">NEXT · ${esc(fmt(nx.start))}</div><h2>${esc(nx.title)}</h2><p>${esc(nx.detail)}</p><div class="cd">in ${w>=60?Math.floor(w/60)+'h '+(w%60)+'m':w+' min'}</div>`;return}
+  const left=bs.filter(b=>!doneB(k,b.id)).length;el.className='card now idle';el.innerHTML=`<div class="t">DAY COMPLETE</div><h2>${left?left+' blocks left unticked':'Every block done.'}</h2><p>${left?'If you did them, tick them below. Then tell Claude how today went.':'Tell Claude how today went so it can verify your work.'}</p>`}
+function render(){
+  const s=xpCalc(),tot=s.reduce((a,b)=>a+b,0);let r=0;for(let i=0;i<RANKS.length;i++)if(tot>=RANKS[i][1])r=i;
+  const nx=RANKS[r+1],lo=RANKS[r][1],fr=nx?(tot-lo)/(nx[1]-lo):1;
+  $('rank').textContent=RANKS[r][0];$('ring').style.strokeDashoffset=377-377*fr;
+  $('xp').innerHTML=tot+' <span>XP</span>';$('nextRank').textContent=nx?`${nx[1]-tot} XP to rank ${nx[0]}`:'Top rank reached';
+  const mx=Math.max(100,...s);$('skills').innerHTML=SK.map((n,i)=>`<div><span>${n}</span><i><b style="width:${s[i]/mx*100}%"></b></i><em>${s[i]}</em></div>`).join('');
+  $('streak').textContent=streak();$('best').textContent=best();$('verN').textContent=(C.verified||[]).length;
+  let h='';for(let i=29;i>=0;i--){const k=dk(ago(i));h+=`<i class="${st.days[k]?'y':st.log[k]&&st.log[k].length?'h':''}" title="${k}"></i>`}$('heat').innerHTML=h;
+  const n=new Date(),nm=n.getHours()*60+n.getMinutes(),k=dk(n),bs=blocks(),wd=workday(n);
+  $('tl').innerHTML=bs.map(b=>{const dn=doneB(k,b.id),on=wd&&nm>=mins(b.start)&&nm<mins(b.end),miss=wd&&!dn&&nm>=mins(b.end);
+    return `<li class="${dn?'done':''}${on?' on':''}${miss?' miss':''}"><span class="tm">${esc(fmt(b.start))}–${esc(fmt(b.end))}</span><span class="ti">${esc(b.title)}<small>${esc(b.detail)}</small></span><button type="button" class="ck${dn?' y':''}" data-b="${esc(b.id)}" aria-label="${dn?'Undo':'Mark done'}: ${esc(b.title)}">${dn?'✓':''}</button></li>`}).join('')||'<li class="cap">Routine not loaded yet.</li>';
+  const dc=bs.filter(b=>doneB(k,b.id)).length;$('dayBar').style.width=(bs.length?dc/bs.length*100:0)+'%';$('dayTxt').textContent=`${dc} of ${bs.length} done${wd?'':' · rest day'}`;
+  renderNow();
+  if(C.note){$('coach').hidden=false;$('coachTxt').textContent=C.note;$('coachDate').textContent=C.date?'From Claude · '+C.date:'From Claude'}else $('coach').hidden=true;
+  $('tabs').innerHTML=SECS.map((nm2,i)=>{const c=st.tasks.filter(x=>x.sec===i&&!x.done).length;return `<button type="button" role="tab" data-tab="${i}" class="${i===tab?'on':''}" aria-selected="${i===tab}">${nm2} ${c}</button>`}).join('');
+  const items=st.tasks.filter(x=>x.sec===tab),vs=new Set(C.verified||[]);
+  $('list').innerHTML=items.length?items.map(x=>`<li class="${x.done?'done':''}"><input type="checkbox" id="c-${esc(x.id)}" data-id="${esc(x.id)}" ${x.done?'checked':''}><label for="c-${esc(x.id)}">${esc(x.text)}</label>${vs.has(x.id)?'<span class="vf">VERIFIED</span>':''}<button type="button" data-del="${esc(x.id)}">Remove</button></li>`).join(''):'<li class="cap">No quests here yet.</li>';
+  const all=st.tasks.length,d=st.tasks.filter(x=>x.done).length;$('prog').textContent=`${d} of ${all} done`;
+  $('backup').value=JSON.stringify(st);
+}
+function toast(txt,fn){undo=fn;$('toastTxt').textContent=txt;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>{$('toast').hidden=true;undo=null},6000)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b)toggleB(b.dataset.b)});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=+b.dataset.tab;render()}});
+$('list').addEventListener('change',e=>{const x=st.tasks.find(t=>t.id===e.target.dataset.id);if(x){x.done=e.target.checked;save();render()}});
+$('list').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id)return;const i=st.tasks.findIndex(x=>x.id===id);if(i<0)return;const [r]=st.tasks.splice(i,1);save();render();toast('Removed.',()=>{st.tasks.splice(i,0,r);save();render()})});
+$('undoBtn').addEventListener('click',()=>{if(undo)undo();undo=null;$('toast').hidden=true});
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const v=$('addText').value.trim();if(!v)return;st.tasks.push({id:'t'+Date.now(),sec:tab,text:v,done:false,sk:tab===3?0:tab===1?3:tab===2?2:4});$('addText').value='';save();render()});
+$('copyBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('backup').value);$('msg').textContent='Copied.'}catch(e){$('backup').select();$('msg').textContent='Copy blocked here. The text is selected: copy it by hand.'}});
+$('loadBtn').addEventListener('click',()=>{try{const p=JSON.parse($('backup').value);if(!valid(p))throw 0;const prev=JSON.stringify(st);st=norm(p);save();render();$('msg').textContent='Loaded.';toast('Backup loaded.',()=>{st=JSON.parse(prev);save();render()})}catch(e){$('msg').textContent='That text is not a valid backup.'}});
+$('soundBtn').addEventListener('click',()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();beep(2);$('soundTxt').textContent='Alarm sound is on for as long as this page stays open.'}catch(e){$('soundTxt').textContent='This device blocked sound here.'}});
+function beep(n){if(!audio)return;for(let i=0;i<n;i++){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;o.connect(g);g.connect(audio.destination);const t=audio.currentTime+i*0.35;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.4,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.25);o.start(t);o.stop(t+0.3)}}
+let lastMin=-1,desk=null,deskOk=false;
+function tick(){const n=new Date(),nm=n.getHours()*60+n.getMinutes();if(nm===lastMin)return;lastMin=nm;render();
+  if(!workday(n))return;const k=dk(n);const cur=blocks().find(b=>nm>=mins(b.start)&&nm<mins(b.end));if(!cur||doneB(k,cur.id))return;
+  const into=nm-mins(cur.start);
+  if(into%5===0)beep(3);
+  if(deskOk&&into%10===0){const key='fired-'+k+'-'+cur.id+'-'+into;let f=null;try{f=localStorage.getItem(key)}catch(e){}if(!f){try{localStorage.setItem(key,'1')}catch(e){}
+    desk.notification.show({body:(into?`Still waiting: `:`Time for: `)+cur.title+` (${fmt(cur.start)}–${fmt(cur.end)}). ${cur.detail}`.slice(0,290)}).catch(()=>{})}}}
+render();setInterval(tick,20000);
+const inClaude=typeof claude!=='undefined';
+
+if(inClaude)(async()=>{
+  const db=await claude.use('db'),user=await claude.use('user');
+  if(!db){setSync('Local only','bad');return}
+  ref=db.doc('app/state');setSync('Connecting…');
+  const to=setTimeout(()=>setSync('Offline, saved here','bad'),10000);let seeded=false;
+  db.doc('app/routine').onSnapshot(s=>{if(s.exists){const p=s.data();if(p&&Array.isArray(p.blocks)){R=JSON.parse(JSON.stringify(p));try{localStorage.setItem(KEY+'-r',JSON.stringify(R))}catch(e){}render()}}},()=>{});
+  db.doc('app/coach').onSnapshot(s=>{if(s.exists){const p=s.data();C={note:'',date:'',verified:[],...JSON.parse(JSON.stringify(p))};try{localStorage.setItem(KEY+'-c',JSON.stringify(C))}catch(e){}render()}},()=>{});
+  ref.onSnapshot(async snap=>{
+    if(!snap.metadata.fromCache)clearTimeout(to);
+    if(snap.exists){const p=snap.data();if(valid(p)&&!snap.metadata.hasPendingWrites){st=norm(JSON.parse(JSON.stringify(p)));cache();render()}if(!snap.metadata.fromCache)setSync('Synced','ok')}
+    else if(!snap.metadata.fromCache&&!seeded){seeded=true;
+      try{const id=user?await user.id():null;if(id){const o=await db.doc('data/users/'+id+'/state').get();if(o.exists){const p=o.data();if(p&&Array.isArray(p.tasks))st=norm({days:{},...JSON.parse(JSON.stringify(p))})}}}catch(e){}
+      cache();render();push()}
+  },()=>{clearTimeout(to);setSync('Sync stopped','bad')});
+})();
+
+if(inClaude)(async()=>{
+  desk=await claude.use('desktop');const row=$('pcRow'),txt=$('pcTxt');if(!desk)return;
+  if(!desk.notification){const s=await desk.install?.state().catch(()=>null);
+    if(s==='available'||s==='installed'){const b=document.createElement('button');const open=s==='installed'&&desk.install.open;b.textContent=open?'Open PC app':'Install on this PC';b.className='primary';
+      b.onclick=()=>desk.install[open?'open':'request']().then(r=>{if(r==='installed')txt.textContent='Installed. Open it from your apps to get PC alerts.'}).catch(()=>{});row.appendChild(b)}return}
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#0d0d0d';g.fillRect(0,0,256,256);g.strokeStyle='#3da5ff';g.lineWidth=18;g.beginPath();g.arc(128,128,96,0,Math.PI*2);g.stroke();g.fillStyle='#ffc542';g.font='800 120px Oxanium, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('A',128,136);
+  desk.app.dock.setIcon(c.toDataURL('image/png')).catch(()=>{});
+  const showState=async()=>{const p=await desk.permissions.state('notifications').catch(()=>'unavailable');row.innerHTML='';deskOk=p==='granted';
+    if(deskOk){txt.textContent='PC alerts are on: at the start of each block, then every 10 minutes until you tick it.'}
+    else{const b=document.createElement('button');b.className='primary';b.textContent=p==='denied'?'Fix notification permission':'Turn on PC alerts';
+      b.onclick=async()=>{try{if(p==='denied')await desk.permissions.manage();else await desk.permissions.request(['notifications'])}catch(e){}showState()};row.appendChild(b);txt.textContent='Allow notifications to get block alerts on this PC.'}};
+  showState();
+})();
+}
+</script>
+</body>
+</html>
